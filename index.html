@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบกองทุนบ้านบอน - Admin System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f3f4f6; }
+        .hidden { display: none; }
+        .scale-up { animation: scaleUp 0.2s ease-out; }
+        @keyframes scaleUp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        /* เพิ่มสไตล์สำหรับ Mobile */
+        @media (max-width: 768px) {
+            .sidebar { display: none; } /* ซ่อนเมนูข้างในมือถือ */
+            .mobile-nav { display: flex; } /* แสดงเมนูล่างในมือถือ */
+            .table-container { overflow-x: auto; }
+            .stat-card { padding: 1rem; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <div id="auth-screen" class="fixed inset-0 bg-indigo-900 z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 scale-up">
+            <div id="login-box">
+                <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">เข้าสู่ระบบ Admin</h2>
+                <div class="space-y-4">
+                    <input type="text" id="login-user" placeholder="ชื่อผู้ใช้งาน" class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="password" id="login-pass" placeholder="รหัสผ่าน" class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="handleLogin()" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition">เข้าสู่ระบบ</button>
+                </div>
+                <p class="text-center mt-6 text-sm text-gray-500">ยังไม่มีบัญชี? <a href="javascript:toggleAuthMode()" class="text-indigo-600 font-bold">สมัคร Admin</a></p>
+            </div>
+
+            <div id="register-box" class="hidden">
+                <h2 class="text-2xl font-bold text-center text-gray-800 mb-2">สมัครสมาชิก Admin</h2>
+                <p class="text-center text-xs text-red-500 mb-6 font-bold">* ต้องใช้รหัสเฉพาะ 0710 เพื่อสมัคร</p>
+                <div class="space-y-4">
+                    <input type="text" id="reg-user" placeholder="กำหนดชื่อผู้ใช้งาน" class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="password" id="reg-pass" placeholder="กำหนดรหัสผ่าน" class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="password" id="reg-secret" placeholder="รหัสเฉพาะ (0710)" class="w-full border border-red-300 rounded-lg p-3 outline-none focus:ring-2 focus:ring-red-500 bg-red-50">
+                    <button onclick="handleRegister()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 transition">สร้างบัญชี Admin</button>
+                </div>
+                <p class="text-center mt-6 text-sm text-gray-500">มีบัญชีแล้ว? <a href="javascript:toggleAuthMode()" class="text-indigo-600 font-bold">กลับไป Login</a></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="flex flex-col md:flex-row h-screen hidden">
+        
+        <div class="sidebar w-64 bg-slate-900 text-white flex flex-col hidden md:flex">
+            <div class="p-6 text-xl font-bold border-b border-slate-800 text-center">กองทุนหมู่บ้าน</div>
+            <nav class="flex-grow p-4">
+                <button onclick="showPage('home')" class="w-full text-left py-3 px-4 rounded hover:bg-slate-800 mb-2 transition" id="btn-home">🏠 หน้าแรก</button>
+                <button onclick="showPage('members')" class="w-full text-left py-3 px-4 rounded hover:bg-slate-800 mb-2 transition" id="btn-members">👥 จัดการรายชื่อ</button>
+                <div class="mt-8 border-t border-slate-800 pt-4">
+                    <p id="display-admin-name" class="px-4 text-xs text-slate-400 mb-4 font-bold uppercase tracking-wider">Admin: -</p>
+                    <button onclick="handleLogout()" class="w-full text-left py-3 px-4 rounded text-red-400 hover:bg-red-900/30 transition">🚪 ออกจากระบบ</button>
+                </div>
+            </nav>
+        </div>
+
+        <div class="mobile-nav fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around items-center p-2 z-50 md:hidden">
+            <button onclick="showPage('home')" class="flex flex-col items-center text-indigo-600">
+                <span class="text-xl">🏠</span>
+                <span class="text-[10px] font-bold">หน้าแรก</span>
+            </button>
+            <button onclick="showPage('members')" class="flex flex-col items-center text-gray-400">
+                <span class="text-xl">👥</span>
+                <span class="text-[10px] font-bold">จัดการ</span>
+            </button>
+            <button onclick="handleLogout()" class="flex flex-col items-center text-red-400">
+                <span class="text-xl">🚪</span>
+                <span class="text-[10px] font-bold">ออก</span>
+            </button>
+        </div>
+
+        <div class="flex-1 flex flex-col overflow-hidden pb-16 md:pb-0">
+            <div class="md:hidden bg-indigo-600 text-white p-4 text-center font-bold shadow-md">
+                ระบบกองทุนบ้านบอน
+            </div>
+
+            <section id="page-home" class="flex-1 overflow-y-auto p-4 md:p-6">
+                <h1 class="text-xl md:text-2xl font-bold text-gray-800 mb-6">สรุปข้อมูล</h1>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-t-4 border-indigo-500 stat-card">
+                        <p class="text-xs text-gray-400 font-semibold uppercase">ยอดค้างทั้งหมด</p>
+                        <p id="stat-total" class="text-2xl font-bold text-indigo-600">฿ 0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-t-4 border-red-500 stat-card">
+                        <p class="text-xs text-gray-400 font-semibold uppercase">ค้างนาน (ยอดสูงสุด)</p>
+                        <p id="stat-top-debtor-days" class="text-2xl font-bold text-red-600">-</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-t-4 border-orange-500 stat-card">
+                        <p class="text-xs text-gray-400 font-semibold uppercase">ค้างนานที่สุด</p>
+                        <p id="stat-longest-debtor-days" class="text-2xl font-bold text-orange-600">-</p>
+                    </div>
+                </div>
+
+                <div class="bg-white shadow-md rounded-xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-800 text-white text-xs">
+                                <tr>
+                                    <th class="p-3 w-12 text-center">#</th>
+                                    <th class="p-3">ชื่อสมาชิก</th>
+                                    <th class="p-3 text-right">ยอดค้าง</th>
+                                    <th class="p-3 text-right">สัดส่วน</th>
+                                </tr>
+                            </thead>
+                            <tbody id="home-member-list" class="text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-members" class="flex-1 overflow-y-auto p-4 md:p-6 hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">จัดการข้อมูล</h1>
+                    <div class="flex w-full md:w-auto gap-2">
+                        <input type="text" id="search-input" oninput="renderTable()" placeholder="ค้นหาชื่อ..." class="flex-1 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button onclick="openAddModal()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg text-sm font-bold shadow-lg">+ เพิ่ม</button>
+                    </div>
+                </div>
+                <div class="bg-white shadow-md rounded-xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <tbody id="member-table-body" class="text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="modal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4 z-[200]">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl scale-up max-h-[90vh] overflow-y-auto">
+            <h2 id="modal-title" class="text-xl font-bold mb-4 text-gray-800">ข้อมูลยอดค้าง</h2>
+            <input type="hidden" id="edit-id">
+            
+            <div class="space-y-4">
+                <input type="text" id="input-name" class="w-full border rounded-lg p-3 bg-gray-50 font-bold" readonly>
+                
+                <div id="mode-selector" class="flex gap-2 p-1 bg-gray-100 rounded-lg">
+                    <button onclick="setMoneyMode('add')" id="mode-add" class="flex-1 py-2.5 rounded-md font-bold transition">➕ เพิ่มยอด</button>
+                    <button onclick="setMoneyMode('sub')" id="mode-sub" class="flex-1 py-2.5 rounded-md font-bold transition">➖ คืนเงิน</button>
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase">จำนวนเงิน (บาท)</label>
+                    <input type="number" id="input-amount" placeholder="ระบุจำนวนเงิน" class="w-full border rounded-lg p-3 text-lg font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div id="limit-warning" class="mt-2 text-xs text-red-600 hidden font-bold">⚠️ ยอดค้างเดิมเกิน 500 บาท ต้องยืนยันสิทธิ์ Admin</div>
+                </div>
+                
+                <div id="date-group">
+                    <label class="text-[10px] font-bold text-gray-400 uppercase">วันที่เริ่มค้าง</label>
+                    <input type="date" id="input-date" class="w-full border rounded-lg p-3">
+                </div>
+
+                <div id="clear-debt-group" class="pt-2 space-y-2">
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">ทางเลือกการชำระด่วน</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="quickPay(0.1)" class="py-2.5 text-xs border rounded-lg font-bold hover:bg-gray-50 bg-white">10%</button>
+                        <button onclick="quickPay(0.5)" class="py-2.5 text-xs border rounded-lg font-bold hover:bg-gray-50 bg-white">50%</button>
+                        <button onclick="quickPay(1)" class="py-2.5 text-xs border border-green-500 text-green-600 bg-green-50 rounded-lg font-bold">100%</button>
+                    </div>
+                    <button onclick="handleClearDebt()" class="w-full py-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 transition flex items-center justify-center gap-2 shadow-lg active:scale-95">
+                        <span>✅ ยืนยันชำระเงิน</span>
+                    </button>
+                </div>
+            </div>
+            <div class="mt-8 flex gap-3">
+                <button id="btn-save" onclick="handleSave()" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold shadow-lg">บันทึก</button>
+                <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let members = JSON.parse(localStorage.getItem('villageFundV2')) || [];
+        let admins = JSON.parse(localStorage.getItem('fundAdmins')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('fundCurrentSession')) || null;
+        let currentMoneyMode = 'add';
+
+        const SECRET_CODE = "0710";
+
+        function setMoneyMode(mode) {
+            currentMoneyMode = mode;
+            const btnAdd = document.getElementById('mode-add');
+            const btnSub = document.getElementById('mode-sub');
+            const btnSave = document.getElementById('btn-save');
+            const clearGroup = document.getElementById('clear-debt-group');
+
+            if(mode === 'add') {
+                btnAdd.className = "flex-1 py-2 rounded-md font-bold transition bg-white text-indigo-600 shadow-sm";
+                btnSub.className = "flex-1 py-2 rounded-md font-bold transition text-gray-500";
+                btnSave.className = "flex-1 bg-indigo-600 text-white py-2 rounded-lg font-bold";
+                clearGroup.classList.add('hidden'); 
+            } else {
+                btnAdd.className = "flex-1 py-2 rounded-md font-bold transition text-gray-500";
+                btnSub.className = "flex-1 py-2 rounded-md font-bold transition bg-white text-green-600 shadow-sm";
+                btnSave.className = "flex-1 bg-green-600 text-white py-2 rounded-lg font-bold";
+                if(document.getElementById('edit-id').value) clearGroup.classList.remove('hidden');
+            }
+        }
+
+        function quickPay(percent) {
+            const id = document.getElementById('edit-id').value;
+            const m = members.find(x => x.id == id);
+            if(m) {
+                const amount = Math.floor(m.amount * percent);
+                document.getElementById('input-amount').value = amount;
+            }
+        }
+
+        function toggleAuthMode() {
+            document.getElementById('login-box').classList.toggle('hidden');
+            document.getElementById('register-box').classList.toggle('hidden');
+        }
+
+        function handleRegister() {
+            const user = document.getElementById('reg-user').value;
+            const pass = document.getElementById('reg-pass').value;
+            const secret = document.getElementById('reg-secret').value;
+            if(!user || !pass) return alert("กรุณาระบุชื่อและรหัสผ่าน");
+            if(secret !== SECRET_CODE) return alert("รหัสเฉพาะไม่ถูกต้อง!");
+            if(admins.find(a => a.user === user)) return alert("มีชื่อนี้แล้ว");
+            admins.push({ user, pass });
+            localStorage.setItem('fundAdmins', JSON.stringify(admins));
+            alert("สมัครสมาชิกสำเร็จ!");
+            toggleAuthMode();
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            const admin = admins.find(a => a.user === user && a.pass === pass);
+            if(admin) {
+                currentUser = admin;
+                localStorage.setItem('fundCurrentSession', JSON.stringify(currentUser));
+                checkSession();
+            } else { alert("รหัสผิด"); }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('fundCurrentSession');
+            currentUser = null;
+            checkSession();
+        }
+
+        function checkSession() {
+            if(currentUser) {
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('display-admin-name').innerText = `Admin: ${currentUser.user}`;
+                renderTable();
+                updateStats();
+            } else {
+                document.getElementById('auth-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('villageFundV2', JSON.stringify(members));
+            renderTable();
+            updateStats();
+        }
+
+        function renderTable() {
+            const totalAmount = members.reduce((sum, m) => sum + m.amount, 0);
+            const searchQuery = document.getElementById('search-input').value.toLowerCase();
+            const sorted = [...members].sort((a, b) => b.amount - a.amount);
+            document.getElementById('home-member-list').innerHTML = sorted.map((m, i) => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-4 text-center font-bold text-gray-400">${i+1}</td>
+                    <td class="p-4 font-semibold text-slate-700 cursor-pointer" onclick="openEditModal(${m.id})">${m.name}</td>
+                    <td class="p-4 text-right text-red-600 font-bold">฿ ${m.amount.toLocaleString()}</td>
+                    <td class="p-4 text-right font-bold text-indigo-500">${totalAmount > 0 ? ((m.amount/totalAmount)*100).toFixed(1) : 0}%</td>
+                </tr>`).join('');
+            const filtered = members.filter(m => m.name.toLowerCase().includes(searchQuery));
+            document.getElementById('member-table-body').innerHTML = filtered.map(m => `
+                <tr class="border-b">
+                    <td class="p-4 font-bold">${m.name}</td>
+                    <td class="p-4 text-red-500 font-bold">฿ ${m.amount.toLocaleString()}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="openEditModal(${m.id})" class="text-indigo-600 font-bold mr-4 underline">จัดการ</button>
+                        <button onclick="deleteMember(${m.id})" class="text-red-300 hover:text-red-500">ลบ</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        function calculateDays(dateString) {
+            const start = new Date(dateString);
+            const today = new Date();
+            const diffTime = Math.abs(today - start);
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function updateStats() {
+            const total = members.reduce((sum, m) => sum + m.amount, 0);
+            document.getElementById('stat-total').innerText = `฿ ${total.toLocaleString()}`;
+            
+            if(members.length > 0) {
+                const topByMoney = [...members].sort((a,b) => b.amount - a.amount)[0];
+                const daysOfTopMoney = calculateDays(topByMoney.date);
+                document.getElementById('stat-top-debtor-days').innerText = `${daysOfTopMoney} วัน`;
+
+                const topByTime = [...members].sort((a,b) => new Date(a.date) - new Date(b.date))[0];
+                const maxDays = calculateDays(topByTime.date);
+                document.getElementById('stat-longest-debtor-days').innerText = `${maxDays} วัน`;
+            } else {
+                document.getElementById('stat-top-debtor-days').innerText = "-";
+                document.getElementById('stat-longest-debtor-days').innerText = "-";
+            }
+        }
+
+        function openEditModal(id) {
+            const m = members.find(x => x.id === id);
+            document.getElementById('edit-id').value = id;
+            document.getElementById('modal-title').innerText = `จัดการยอด: ${m.name}`;
+            document.getElementById('input-name').value = m.name;
+            document.getElementById('input-name').readOnly = true;
+            document.getElementById('input-amount').value = '';
+            document.getElementById('date-group').classList.add('hidden');
+            document.getElementById('limit-warning').classList.toggle('hidden', m.amount < 500);
+            document.getElementById('mode-selector').classList.remove('hidden');
+            setMoneyMode('sub'); 
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function openAddModal() {
+            document.getElementById('edit-id').value = '';
+            document.getElementById('modal-title').innerText = "ลงทะเบียนคนค้างใหม่";
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-name').readOnly = false;
+            document.getElementById('date-group').classList.remove('hidden');
+            document.getElementById('mode-selector').classList.add('hidden');
+            document.getElementById('clear-debt-group').classList.add('hidden');
+            setMoneyMode('add');
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function handleClearDebt() {
+            const id = document.getElementById('edit-id').value;
+            const amountToPay = parseFloat(document.getElementById('input-amount').value) || 0;
+            const m = members.find(x => x.id == id);
+            
+            if(amountToPay <= 0) return alert("กรุณาระบุจำนวนเงินที่จะชำระ");
+            if(amountToPay > m.amount) return alert("ยอดชำระเกินยอดค้างจริง");
+
+            if(!confirm(`ยืนยันการชำระของ ${m.name} จำนวน ฿${amountToPay.toLocaleString()}?`)) return;
+
+            if(m.amount >= 500) {
+                const confirmPass = prompt("ยอดค้างเดิมเกิน 500฿ ยืนยันรหัส Admin:");
+                if(confirmPass !== currentUser.pass) return alert("รหัสผิด");
+            }
+
+            m.amount -= amountToPay;
+            saveToStorage();
+            closeModal();
+            alert(`✅ ชำระเรียบร้อยแล้ว!\nสมาชิก: ${m.name}\nยอดที่ชำระ: ฿${amountToPay.toLocaleString()}\nยอดคงเหลือ: ฿${m.amount.toLocaleString()}`);
+        }
+
+        function handleSave() {
+            const id = document.getElementById('edit-id').value;
+            const amount = parseFloat(document.getElementById('input-amount').value) || 0;
+            const name = document.getElementById('input-name').value;
+            const date = document.getElementById('input-date').value;
+
+            if(amount <= 0) return alert("ระบุจำนวนเงิน");
+
+            if(id) {
+                const m = members.find(x => x.id == id);
+                if(currentMoneyMode === 'add') {
+                    if(m.amount >= 500) {
+                        const confirmPass = prompt("ยืนยันรหัส Admin:");
+                        if(confirmPass !== currentUser.pass) return alert("รหัสผิด");
+                    }
+                    m.amount += amount;
+                } else {
+                    if(amount > m.amount) m.amount = 0;
+                    else m.amount -= amount;
+                }
+            } else {
+                if(!name || !date) return alert("ข้อมูลไม่ครบ");
+                members.push({ id: Date.now(), name, amount, date });
+            }
+            saveToStorage();
+            closeModal();
+        }
+
+        function deleteMember(id) {
+            if(confirm("ลบข้อมูล?")) { members = members.filter(m => m.id != id); saveToStorage(); }
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+        function showPage(p) {
+            document.getElementById('page-home').classList.toggle('hidden', p !== 'home');
+            document.getElementById('page-members').classList.toggle('hidden', p !== 'members');
+            
+            // ปรับสีปุ่มใน Mobile Nav
+            const navButtons = document.querySelectorAll('.mobile-nav button');
+            navButtons.forEach(btn => btn.classList.replace('text-indigo-600', 'text-gray-400'));
+            if(p === 'home') navButtons[0].classList.replace('text-gray-400', 'text-indigo-600');
+            if(p === 'members') navButtons[1].classList.replace('text-gray-400', 'text-indigo-600');
+        }
+
+        checkSession();
+    </script>
+</body>
+</html>
